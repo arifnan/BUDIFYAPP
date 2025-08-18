@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "812133622114",
+    "project_id": "budify-app-8d705",
+    "storage_bucket": "budify-app-8d705.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:812133622114:android:cd6bc4158470592ee84c3b",
+        "android_client_info": {
+          "package_name": "my.project"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDth7ClsJWEOjUrMzVdXtJmhaDG4NUQpdc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
