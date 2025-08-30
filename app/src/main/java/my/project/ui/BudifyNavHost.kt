@@ -21,7 +21,8 @@ import my.project.ui.viewmodel.*
 @Composable
 fun BudifyNavHost(
     modifier: Modifier = Modifier,
-    navController: NavHostController = rememberNavController()
+    navController: NavHostController = rememberNavController(),
+    launchNavigateTo: String? = null
 ) {
     val context = LocalContext.current.applicationContext
 
@@ -93,6 +94,7 @@ fun BudifyNavHost(
 
         composable(AppRoute.Main.route) {
             MainScreen(
+                initialNavigateTo = launchNavigateTo,  // ⬅️ cukup diteruskan
                 onLogout = {
                     navController.navigate(AppRoute.Login.route) {
                         popUpTo(AppRoute.Main.route) { inclusive = true }

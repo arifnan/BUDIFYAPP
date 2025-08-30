@@ -7,7 +7,7 @@ data class User(
     val name: String,
     val email: String,
     @SerializedName("profile_photo_url")
-    val profileImageUrl: String?, // Diubah dari profilePhotoPath dan tidak ada lagi 'get()'
+    val profile_photo_url: String?, // disamakan dengan backend
     @SerializedName("streak_count")
     val streakCount: Int?,
     @SerializedName("created_at")

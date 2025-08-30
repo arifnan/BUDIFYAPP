@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -24,7 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -33,20 +34,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import my.project.R
 import my.project.data.network.DashboardResponse
-import my.project.data.network.FinancialPost
 import my.project.ui.theme.Blue
 import my.project.ui.theme.DangerRed
 import my.project.ui.theme.SuccessGreen
 import my.project.ui.theme.WarningYellow
 import my.project.ui.viewmodel.DashboardViewModel
 import my.project.ui.viewmodel.Reward
+import my.project.util.NotificationHelper
 import java.text.NumberFormat
 import java.util.*
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -118,7 +121,7 @@ fun DashboardScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 dashboardState?.let { data ->
-                    SummaryCard(data = data)
+                    SummaryCard(data = data,dashboardViewModel = dashboardViewModel)
                     Spacer(modifier = Modifier.height(24.dp))
                 } ?: Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("Gagal memuat data. Coba lagi.")
@@ -129,7 +132,10 @@ fun DashboardScreen(
 }
 
 @Composable
-fun SummaryCard(data: DashboardResponse) {
+fun SummaryCard(
+    data: DashboardResponse,
+    dashboardViewModel: DashboardViewModel // ✅ tambahin parameter
+) {
     val formatter = NumberFormat.getCurrencyInstance(Locale("in", "ID")).apply {
         maximumFractionDigits = 0
     }
@@ -164,53 +170,76 @@ fun SummaryCard(data: DashboardResponse) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 data.budgets.needs?.let {
-                    BalanceIndicator(remaining = max(0.0, it.remaining), budget = it.budget, name = "Needs")
+                    BalanceIndicator(
+                        remaining = max(0.0, it.remaining),
+                        budget = it.budget,
+                        name = "Needs",
+                        dashboardViewModel = dashboardViewModel // ✅ teruskan ke sini
+                    )
                 }
                 data.budgets.wants?.let {
-                    BalanceIndicator(remaining = max(0.0, it.remaining), budget = it.budget, name = "Wants")
+                    BalanceIndicator(
+                        remaining = max(0.0, it.remaining),
+                        budget = it.budget,
+                        name = "Wants",
+                        dashboardViewModel = dashboardViewModel
+                    )
                 }
                 data.budgets.savings?.let {
-                    BalanceIndicator(remaining = it.remaining, budget = it.budget, name = "Savings", streakCount = data.streakCount)
+                    BalanceIndicator(
+                        remaining = it.remaining,
+                        budget = it.budget,
+                        name = "Savings",
+                        streakCount = data.streakCount,
+                        dashboardViewModel = dashboardViewModel
+                    )
                 }
             }
         }
     }
 }
 
+
 @Composable
 fun HomeTopBar(userName: String, profileImageUrl: String?, onProfileClick: () -> Unit, onNotificationClick: () -> Unit) {
+    val cacheBustKey = remember(profileImageUrl) { System.currentTimeMillis().toString() }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            // --- PERUBAHAN 1: Tambahkan background warna primary ---
             .background(MaterialTheme.colorScheme.primary)
-            // Padding dipindahkan ke dalam agar background full-width
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .clickable { onProfileClick() },
         verticalAlignment = Alignment.CenterVertically
     ) {
         AsyncImage(
-            model = profileImageUrl ?: R.drawable.ic_profile_placeholder,
-            contentDescription = "Profile Picture",
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(profileImageUrl) // pakai parameter dari fungsi HomeTopBar
+                .memoryCachePolicy(CachePolicy.DISABLED)
+                .diskCachePolicy(CachePolicy.DISABLED)
+                .crossfade(true)
+                .build(),
+            contentDescription = "Foto Profil",
             modifier = Modifier
                 .size(48.dp)
-                .clip(CircleShape),
+                .clip(CircleShape)
+                .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape),
             contentScale = ContentScale.Crop,
-            error = painterResource(id = R.drawable.ic_profile_white)
+            error = painterResource(id = R.drawable.ic_profile_placeholder)
         )
+
+
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Hello,",
                 style = MaterialTheme.typography.bodyMedium,
-                // --- PERUBAHAN 2: Ganti warna teks menjadi putih ---
                 color = Color.White.copy(alpha = 0.8f)
             )
             Text(
                 text = userName,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                // --- PERUBAHAN 3: Ganti warna teks menjadi putih ---
                 color = Color.White
             )
         }
@@ -219,7 +248,6 @@ fun HomeTopBar(userName: String, profileImageUrl: String?, onProfileClick: () ->
                 imageVector = Icons.Default.Notifications,
                 contentDescription = "Notifications",
                 modifier = Modifier.size(28.dp),
-                // --- PERUBAHAN 4: Ganti warna ikon menjadi putih ---
                 tint = Color.White
             )
         }
@@ -227,59 +255,77 @@ fun HomeTopBar(userName: String, profileImageUrl: String?, onProfileClick: () ->
 }
 
 @Composable
-fun BalanceIndicator(remaining: Double, budget: Double, name: String, streakCount: Int? = null) {
+fun BalanceIndicator(
+    remaining: Double,
+    budget: Double,
+    name: String,
+    streakCount: Int? = null,
+    dashboardViewModel: DashboardViewModel
+) {
+    val context = LocalContext.current
+
     val progress = if (budget > 0) {
         (remaining / budget).toFloat().coerceIn(0f, 1f)
-    } else {
-        0f
-    }
+    } else 0f
     val percentageRemaining = (progress * 100).toInt()
 
-    val color = when {
-        percentageRemaining >= 50 -> SuccessGreen
-        percentageRemaining >= 25 -> WarningYellow
-        else -> DangerRed
+    // kategori saldo
+    val currentCategory = when {
+        percentageRemaining >= 50 -> "GREEN"
+        percentageRemaining >= 25 -> "YELLOW"
+        else -> "RED"
     }
 
-    val formatter = NumberFormat.getCurrencyInstance(Locale("in", "ID")).apply {
-        maximumFractionDigits = 0
+    // 🔥 pakai LaunchedEffect untuk trigger notifikasi berdasarkan kategori
+    LaunchedEffect(currentCategory) {
+        when (currentCategory) {
+            "YELLOW" -> dashboardViewModel.sendNotification(
+                context,
+                "Saldo $name mulai menipis",
+                "Sisa saldo $name tinggal $percentageRemaining%. Harap hati-hati.",
+                "low_balance_$name" // kategori unik per balance
+            )
+            "RED" -> dashboardViewModel.sendNotification(
+                context,
+                "Saldo $name kritis!",
+                "Saldo $name hanya $percentageRemaining%. Segera atur ulang pengeluaran!",
+                "critical_balance_$name"
+            )
+        }
     }
 
+    // --- UI tetap sama ---
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(contentAlignment = Alignment.Center) {
             CircularProgressIndicator(
                 progress = { progress },
                 modifier = Modifier.size(90.dp),
-                color = color,
+                color = when (currentCategory) {
+                    "GREEN" -> SuccessGreen
+                    "YELLOW" -> WarningYellow
+                    else -> DangerRed
+                },
                 strokeWidth = 8.dp,
-                trackColor = color.copy(alpha = 0.2f),
+                trackColor = Color.Gray.copy(alpha = 0.2f),
                 strokeCap = StrokeCap.Round
             )
             if (streakCount != null) {
-                Text(
-                    text = "🔥$streakCount",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = Blue
-                )
+                Text("🔥$streakCount", fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Blue)
             } else {
-                Text(
-                    text = "$percentageRemaining%",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
+                Text("$percentageRemaining%", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(text = name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.height(8.dp))
+        Text(name, fontWeight = FontWeight.Bold)
         Text(
-            text = formatter.format(max(0.0, remaining)),
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            NumberFormat.getCurrencyInstance(Locale("in", "ID"))
+                .apply { maximumFractionDigits = 0 }
+                .format(max(0.0, remaining)),
+            fontSize = 12.sp
         )
     }
 }
+
 
 @Composable
 fun RewardDialog(reward: Reward, onDismiss: () -> Unit) {
@@ -388,10 +434,11 @@ fun CelebrationCanvas() {
         }
     }
 }
+
 @Preview(showBackground = true)
 @Composable
 fun CelebrationCanvasPreview() {
-    MaterialTheme { // Membungkus dengan tema agar terlihat bagus
+    MaterialTheme {
         CelebrationCanvas()
     }
 }

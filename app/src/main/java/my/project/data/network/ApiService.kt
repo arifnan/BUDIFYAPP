@@ -130,4 +130,24 @@ interface ApiService {
 
     @DELETE("api/notifications/{id}")
     suspend fun deleteNotification(@Path("id") notificationId: Int): Response<MessageResponse>
+
+    @FormUrlEncoded
+    @POST("api/notifications")
+    suspend fun createNotification(
+        @Field("title") title: String,
+        @Field("body") body: String,
+        @Field("category") category: String
+    ): Response<Notification>
+
+    @POST("api/notifications/{id}/read")
+    suspend fun markAsRead(
+        @Path("id") notificationId: Int
+    ): Response<MessageResponse>
+
+    @FormUrlEncoded
+    @POST("api/notifications")
+    suspend fun addNotification(
+        @Field("title") title: String,
+        @Field("body") body: String
+    ): Response<MessageResponse>
 }

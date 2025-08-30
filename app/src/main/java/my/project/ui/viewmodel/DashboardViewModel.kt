@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import my.project.data.network.ApiClient
 import my.project.data.network.DashboardResponse
 import my.project.data.network.ApiService
+import my.project.util.maybeShowNotification
 
 data class Reward(
     val title: String,
@@ -61,6 +62,17 @@ class DashboardViewModel(private val apiService: ApiService) : ViewModel() {
     fun dismissReward() {
         _reward.value = null
     }
+    fun sendNotification(context: Context, title: String, body: String, category: String) {
+        viewModelScope.launch {
+            try {
+                val api = apiService
+                maybeShowNotification(context, api, category, title, body)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
 }
 
 class DashboardViewModelFactory(private val context: Context) : ViewModelProvider.Factory {

@@ -42,6 +42,7 @@ android {
 }
 
 dependencies {
+    implementation(libs.androidx.work.runtime.ktx)
     val kizitonwoseCalendar = "2.2.0"
 
     implementation(libs.androidx.core.ktx)

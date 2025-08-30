@@ -67,7 +67,6 @@ fun ProfileScreen(
     var showImageSourceSheet by remember { mutableStateOf(false) }
     var tempImageUri by remember { mutableStateOf<Uri?>(null) }
 
-    // --- Launcher untuk Galeri ---
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -75,7 +74,6 @@ fun ProfileScreen(
         showImageSourceSheet = false
     }
 
-    // --- Launcher untuk Kamera ---
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success: Boolean ->
@@ -85,7 +83,6 @@ fun ProfileScreen(
         showImageSourceSheet = false
     }
 
-    // --- Launcher untuk meminta izin Kamera ---
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
@@ -93,7 +90,7 @@ fun ProfileScreen(
             val file = File(context.cacheDir, "camera_photo_${System.currentTimeMillis()}.jpg")
             val newUri = FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
             tempImageUri = newUri
-            cameraLauncher.launch(newUri) // <-- PERBAIKAN: Gunakan variabel lokal 'newUri'
+            cameraLauncher.launch(newUri)
         } else {
             Toast.makeText(context, "Izin kamera ditolak", Toast.LENGTH_SHORT).show()
         }
@@ -129,7 +126,7 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 ProfileImageSection(
-                    imageUrl = user?.profileImageUrl,
+                    imageUrl = user?.profile_photo_url,
                     imageCacheKey = imageCacheKey,
                     isInEditMode = isInEditMode,
                     onEditClick = { showImageSourceSheet = true }
@@ -194,7 +191,7 @@ fun ProfileScreen(
                     onDismiss = { showImageSourceSheet = false },
                     onCameraClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
                     onGalleryClick = { galleryLauncher.launch("image/*") },
-                    onDeleteClick = if (user?.profileImageUrl?.contains("ui-avatars") == false) {
+                    onDeleteClick = if (user?.profile_photo_url?.contains("ui-avatars") == false) {
                         {
                             profileViewModel.deleteProfileImage()
                             showImageSourceSheet = false
@@ -208,7 +205,7 @@ fun ProfileScreen(
 
 @Composable
 fun ProfileImageSection(
-    imageUrl: String?,
+    imageUrl: String?, // ✅ ambil langsung profile_photo_url
     imageCacheKey: Int,
     isInEditMode: Boolean,
     onEditClick: () -> Unit
@@ -216,9 +213,7 @@ fun ProfileImageSection(
     Box(contentAlignment = Alignment.BottomEnd) {
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
-                .data("$imageUrl?v=$imageCacheKey")
-                .diskCachePolicy(CachePolicy.DISABLED)  // Matikan cache disk
-                .memoryCachePolicy(CachePolicy.DISABLED) // Matikan cache memory
+                .data(imageUrl)
                 .crossfade(true)
                 .build(),
             contentDescription = "Foto Profil",
@@ -229,7 +224,6 @@ fun ProfileImageSection(
             contentScale = ContentScale.Crop,
             error = painterResource(id = R.drawable.ic_profile_placeholder)
         )
-
 
         AnimatedVisibility(
             visible = isInEditMode,
@@ -243,11 +237,16 @@ fun ProfileImageSection(
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.secondaryContainer)
             ) {
-                Icon(Icons.Default.CameraAlt, "Ubah Foto", tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Icon(
+                    Icons.Default.CameraAlt,
+                    contentDescription = "Ubah Foto",
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                )
             }
         }
     }
 }
+
 
 @Composable
 fun UsernameSection(
@@ -321,7 +320,7 @@ private fun OptionItem(
     onClick: () -> Unit,
     isDestructive: Boolean = false
 ) {
-    val color = if (isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    val color = if (isDestructive) MaterialTheme.colorScheme.error else LocalContentColor.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.clickable(onClick = onClick)

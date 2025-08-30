@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -22,8 +26,17 @@ import my.project.ui.BottomNavItem
 import my.project.ui.viewmodel.*
 
 @Composable
-fun MainScreen(onLogout: () -> Unit) {
-    val navController = rememberNavController()
+fun MainScreen(onLogout: () -> Unit, initialNavigateTo: String? = null) {
+    val navController = rememberNavController()   // hanya ini saja
+    var handled by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(initialNavigateTo, handled) {
+        if (!handled && initialNavigateTo == "notifications") {
+            handled = true
+            navController.navigate("notifications") // pakai navController yang sama
+        }
+    }
+
     Scaffold(
         bottomBar = { BottomNavigationBar(navController = navController) }
     ) { paddingValues ->
@@ -35,6 +48,7 @@ fun MainScreen(onLogout: () -> Unit) {
         }
     }
 }
+
 
 @Composable
 fun BottomNavigationBar(navController: NavHostController) {
